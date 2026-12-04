@@ -10,10 +10,6 @@ The LibreStudio name and logo identify official LibreStudio releases. Modified v
 
 Artwork in `brand/` (logo, symbol, wordmark, favicon) is licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The name and logo rule above still applies.
 
-## Credits
-
-The website background images (`bg-1.jpg` to `bg-6.jpg`) were generated with OpenAI's image tool. They are AI-generated, not photographs.
-
 ## Brand colours
 
 | Role | Hex |

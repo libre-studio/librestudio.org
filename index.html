@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en-GB" data-mode="create">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LibreStudio</title>
+<meta name="description" content="LibreStudio is a new Linux distribution for producers and performers. In development.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Patch Bay colourway, dark only: Graphite ground, Paper text, one accent per mode.
+   Layout: six blurred photos crossfade behind a scrim; hero panel, then two mode boxes.
+   The knob, its tick ring and the mode boxes follow the photo on screen. */
+:root {
+  --bg: #16181B;                         /* Graphite */
+  --fg: #F2EFE8;                         /* Paper */
+  --muted: #B4B3AD;
+  --line: rgba(242, 239, 232, 0.16);
+  --panel: rgba(22, 24, 27, 0.72);
+  --create: #2BB6E0;                     /* Patch Cyan */
+  --stage: #F0457A;                      /* Cue Magenta */
+  --accent: var(--create);
+  --angle: -60deg;
+  --sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+:root[data-mode="create"] { --accent: var(--create); --angle: -60deg; } /* 10 o'clock */
+:root[data-mode="stage"]  { --accent: var(--stage);  --angle: 60deg; }  /* turned up to 2 o'clock */
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--sans);
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Background slideshow: bg-1.jpg to bg-6.jpg beside this file, eight seconds each.
+   The console (bg-6) opens the loop; bg-1, 3, 5 are Stage and bg-2, 4, 6 are Create. The script moves the "on" class. */
+.bg { position: fixed; inset: 0; overflow: hidden; z-index: 0; background: var(--bg); }
+.slide {
+  position: absolute; inset: -32px;
+  background-size: cover; background-position: center;
+  filter: blur(6px);
+  opacity: 0;
+  transition: opacity 1.6s ease;
+}
+.slide.on { opacity: 1; }
+.slide.s1 { background-image: url("bg-1.jpg"); }
+.slide.s2 { background-image: url("bg-2.jpg"); }
+.slide.s3 { background-image: url("bg-3.jpg"); }
+.slide.s4 { background-image: url("bg-4.jpg"); }
+.slide.s5 { background-image: url("bg-5.jpg"); }
+.slide.s6 { background-image: url("bg-6.jpg"); }
+.scrim {
+  position: absolute; inset: 0;
+  background: linear-gradient(rgba(22, 24, 27, 0.55), rgba(22, 24, 27, 0.78));
+}
+
+.page {
+  position: relative; z-index: 1;
+  min-height: 100%;
+  max-width: 68rem;
+  margin: 0 auto;
+  padding: clamp(1.25rem, 4vw, 3rem);
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: clamp(1.5rem, 5vw, 3rem);
+}
+
+/* Wordmark */
+.wordmark {
+  display: flex; align-items: center; gap: 0.6rem;
+  font-size: 1.25rem; letter-spacing: -0.02em;
+}
+.wordmark svg { width: 1.5rem; height: 1.5rem; flex: none; }
+.wordmark .libre { font-weight: 400; }
+.wordmark .studio { font-weight: 700; }
+.wordmark .body { fill: var(--fg); }
+.wordmark .pointer rect { fill: var(--bg); }
+.wordmark .pointer { transform-origin: 100px 100px; transform: rotate(60deg); }
+
+/* Panels */
+main { display: grid; gap: 1rem; align-content: center; }
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+.hero {
+  padding: clamp(1.25rem, 4vw, 2.5rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(8rem, 13rem);
+  align-items: center;
+  gap: clamp(1.5rem, 5vw, 3rem);
+}
+.copy { display: grid; gap: 1.1rem; min-width: 0; }
+.status {
+  font-family: var(--mono); font-size: 0.8125rem; color: var(--muted);
+  margin: 0; display: flex; align-items: center; gap: 0.6rem;
+}
+.status::before {
+  content: ""; width: 0.5rem; height: 0.5rem; border-radius: 50%;
+  background: var(--fg);
+}
+h1 {
+  font-size: clamp(1.9rem, 5vw, 3.25rem);
+  line-height: 1.07; letter-spacing: -0.035em; font-weight: 700;
+  margin: 0; max-width: 17ch; text-wrap: balance;
+}
+.lede { margin: 0; max-width: 36rem; }
+
+/* Knob */
+.knob { width: 100%; max-width: 13rem; justify-self: end; display: grid; gap: 0.5rem; }
+.knob svg { display: block; width: 100%; height: auto; overflow: visible; }
+.knob .ticks {
+  filter: drop-shadow(0 0 5px var(--accent));
+  transition: filter 0.6s ease;
+}
+.knob .ticks line {
+  stroke: var(--accent); stroke-width: 3; stroke-linecap: round;
+  transition: stroke 0.6s ease;
+}
+.knob .body { fill: var(--fg); }
+.knob .pointer {
+  transform-origin: 100px 100px;
+  transform: rotate(var(--angle));
+  transition: transform 0.7s cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+.knob .pointer rect { fill: var(--bg); }
+.knob .ends {
+  display: flex; justify-content: space-between;
+  font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--muted);
+}
+.knob .ends span { transition: color 0.6s ease; }
+:root[data-mode="stage"]  .knob .ends .e-stage  { color: var(--stage); }
+:root[data-mode="create"] .knob .ends .e-create { color: var(--create); }
+
+/* Mode boxes */
+.boxes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.box {
+  font: inherit; color: inherit; text-align: left;
+  padding: 1.1rem 1.2rem;
+  display: grid; gap: 0.35rem; align-content: start;
+  cursor: pointer;
+  transition: border-color 0.6s ease, box-shadow 0.6s ease;
+}
+.box .kicker { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); }
+.box .name {
+  display: flex; align-items: center; gap: 0.5rem;
+  font-size: 1.125rem; font-weight: 700; letter-spacing: -0.015em;
+}
+.box .name::before {
+  content: ""; width: 0.625rem; height: 0.625rem; border-radius: 50%;
+  background: var(--chip);
+}
+.box .what { font-size: 0.9375rem; color: var(--muted); }
+.box:hover { border-color: var(--muted); }
+.box:focus-visible { outline: 2px solid var(--fg); outline-offset: 3px; }
+.box[data-set="create"] { --chip: var(--create); }
+.box[data-set="stage"]  { --chip: var(--stage); }
+.box[aria-pressed="true"] {
+  border-color: var(--chip);
+  box-shadow: inset 0 0 0 1px var(--chip), 0 0 24px -6px var(--chip);
+}
+
+footer {
+  display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; justify-content: space-between;
+  font-size: 0.8125rem; color: var(--muted);
+}
+footer p { margin: 0; }
+
+@media (max-width: 40rem) {
+  .hero { grid-template-columns: minmax(0, 1fr); }
+  .knob { order: -1; max-width: 7.5rem; justify-self: start; }
+  .boxes { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .slide, .knob .pointer, .knob .ticks, .knob .ticks line, .knob .ends span, .box { transition: none; }
+}
+</style>
+</head>
+<body>
+
+<div class="bg" aria-hidden="true">
+  <div class="slide s6 on" data-mode="create"></div>
+  <div class="slide s1" data-mode="stage"></div>
+  <div class="slide s2" data-mode="create"></div>
+  <div class="slide s3" data-mode="stage"></div>
+  <div class="slide s4" data-mode="create"></div>
+  <div class="slide s5" data-mode="stage"></div>
+  <div class="scrim"></div>
+</div>
+
+<div class="page">
+
+  <header class="wordmark">
+    <svg viewBox="0 0 200 200" aria-hidden="true">
+      <circle class="body" cx="100" cy="100" r="92"></circle>
+      <g class="pointer"><rect x="88" y="20" width="24" height="62" rx="12"></rect></g>
+    </svg>
+    <span><span class="libre">Libre</span><span class="studio">Studio</span></span>
+  </header>
+
+  <main>
+    <section class="panel hero">
+      <div class="copy">
+        <p class="status">In development. No release yet.</p>
+        <h1>A new Linux distribution for producers and performers.</h1>
+        <p class="lede">LibreStudio is a studio OS that stays out of your way. One system to write and record on, and to take on stage.</p>
+      </div>
+      <div class="knob">
+        <svg viewBox="0 0 200 200" role="img" aria-labelledby="knob-title">
+          <title id="knob-title">LibreStudio mode knob, turning from Create up to Stage</title>
+          <g class="ticks">
+            <line x1="100" y1="6" x2="100" y2="17" transform="rotate(-135 100 100)"></line>
+            <line x1="100" y1="6" x2="100" y2="17" transform="rotate(-108 100 100)"></line>
+            <line x1="100" y1="6" x2="100" y2="17" transform="rotate(-81 100 100)"></line>
+            <line x1="100" y1="6" x2="100" y2="17" transform="rotate(-54 100 100)"></line>
+            <line x1="100" y1="6" x2="100" y2="17" transform="rotate(-27 100 100)"></line>
+            <line x1="100" y1="6" x2="100" y2="17" transform="rotate(0 100 100)"></line>
+            <line x1="100" y1="6" x2="100" y2="17" transform="rotate(27 100 100)"></line>
+            <line x1="100" y1="6" x2="100" y2="17" transform="rotate(54 100 100)"></line>
+            <line x1="100" y1="6" x2="100" y2="17" transform="rotate(81 100 100)"></line>
+            <line x1="100" y1="6" x2="100" y2="17" transform="rotate(108 100 100)"></line>
+            <line x1="100" y1="6" x2="100" y2="17" transform="rotate(135 100 100)"></line>
+          </g>
+          <circle class="body" cx="100" cy="100" r="70"></circle>
+          <g class="pointer"><rect x="93" y="38" width="14" height="40" rx="7"></rect></g>
+        </svg>
+        <div class="ends" aria-hidden="true"><span class="e-create">Create</span><span class="e-stage">Stage</span></div>
+      </div>
+    </section>
+
+    <div class="boxes">
+      <button class="panel box" type="button" id="mode-create" data-set="create" aria-pressed="true">
+        <span class="kicker">For producers</span>
+        <span class="name">Create</span>
+        <span class="what">The full studio: writing, recording and production tools in one session.</span>
+      </button>
+      <button class="panel box" type="button" id="mode-stage" data-set="stage" aria-pressed="false">
+        <span class="kicker">For performers</span>
+        <span class="name">Stage</span>
+        <span class="what">A cut-down live session. Dark, high contrast, big targets, nothing else.</span>
+      </button>
+    </div>
+  </main>
+
+  <footer>
+    <p>LibreStudio, a studio OS for Linux.</p>
+  </footer>
+
+</div>
+<script>
+(function () {
+  var HOLD = 8000; // milliseconds per photo
+  var root = document.documentElement;
+  var slides = Array.prototype.slice.call(document.querySelectorAll(".slide"));
+  var boxes = document.querySelectorAll(".box");
+  var current = 0;
+  var timer = null;
+  var still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function show(i) {
+    slides[current].classList.remove("on");
+    current = i;
+    slides[current].classList.add("on");
+    var mode = slides[current].getAttribute("data-mode");
+    root.setAttribute("data-mode", mode);
+    boxes.forEach(function (b) {
+      b.setAttribute("aria-pressed", b.getAttribute("data-set") === mode ? "true" : "false");
+    });
+  }
+  function next() { show((current + 1) % slides.length); }
+  function start() {
+    if (still) return;
+    clearInterval(timer);
+    timer = setInterval(next, HOLD);
+  }
+
+  // Clicking a box jumps to the next photo of that mode.
+  boxes.forEach(function (b) {
+    b.addEventListener("click", function () {
+      var want = b.getAttribute("data-set");
+      for (var step = 1; step <= slides.length; step++) {
+        var i = (current + step) % slides.length;
+        if (slides[i].getAttribute("data-mode") === want) { show(i); break; }
+      }
+      start();
+    });
+  });
+
+  start();
+})();
+</script>
+</body>
+</html>
